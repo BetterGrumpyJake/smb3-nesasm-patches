@@ -1203,10 +1203,6 @@ Player_RootJumpVel:	.byte PLAYER_JUMP
 	; for the negative Y velocity, it's "more negative")
 Player_SpeedJumpInc:	.byte $00, $02, $04, $08
 
-; FIXME: Anybody want to claim this?
-	.byte $00, $03, $06, $08, $08, $08, $08, $06, $03, $00, $04, $08, $12, $16, $16, $12
-	.byte $08, $04
-
 	; This sets the sprite's H/V flip bits for the somersault
 Player_SomersaultFlipBits:
 	.byte $00, $00, $00, $00, $C0, $C0, $C0, $C0, $80, $01
@@ -4832,7 +4828,7 @@ LATP_GNote:	.byte $00
 LATP_HNote:	.byte $00
 LATP_Notes:	.byte $00, $01, $02, $03
 LATP_Woodblocks:.byte $00, $01, $02, $03
-LATP_QBlocks:	.byte $01, $02, $03, $04, $05, $04, $00, $06, $01, $02, $03, $04, $05, $08, $09, $07, $0A
+LATP_QBlocks:	.byte $01, $02, $03, $04, $05, $0B, $00, $06, $01, $02, $03, $04, $05, $08, $09, $07, $0A
 LATP_InvisCoin:	.byte $04, $09, $00
 LATP_InvisNote:	.byte $00
 LATP_PWrksJct:	.byte $0B	; UNUSED breakable pipeworks junction tile!
@@ -5146,7 +5142,7 @@ LATP_JumpTable:
 	.word LATP_10Coin	; 8 = 10 coin
 	.word LATP_1up		; 9 = 1-up
 	.word LATP_PSwitch	; A = P-Switch
-	.word LATP_BrickAltClear; B = Brick which clears to alternate tile when smashed
+	.word LATP_CycleQBlock; B = Brick which clears to alternate tile when smashed
 
 LATP_None:
 	LDY #1		; Y = 1 (spawn .. nothing?) (index into PRG001 Bouncer_PUp)
@@ -5211,6 +5207,27 @@ LATP_Coin:
 	STA <Temp_Var6	 ; Temp_Var6 = $17
 
 PRG008_B82F:
+	RTS		 ; Return
+
+LATP_CycleQBlock:
+	; assume coin
+	LDY #$01
+
+	LDA PatTable_BankSel+1	; get current anim bank
+	CMP #$60
+	BEQ LATP_Coin	; first cycle - coin
+
+	INY
+	CMP #$64
+	BEQ CycleQBlockGet	; is it fireflower?
+
+	INY
+	CMP #$66
+	BEQ CycleQBlockGet	; leaf?
+
+	LDY #$05			; gotta be mushroom
+
+CycleQBlockGet:
 	RTS		 ; Return
 
 LATP_CoinStar:
@@ -5374,16 +5391,6 @@ PRG008_B8FD:
 	STA Level_ChgTileEvent	 ; Queue P-Switch appear!
 
 	LDY #$01	 ; Y = 1 (index into PRG001 Bouncer_PUp, i.e. nothing)
-	RTS		 ; Return
-
-LATP_BrickAltClear:
-	JSR LATP_Brick	 ; Act like a brick!  ('A' = 0 when small)
-	BEQ PRG008_B916	 ; If Player is small, then do nothing...
-
-	LDA #CHNGTILE_DELETETOBGALT
-	STA <Temp_Var12	 ; Temp_Var12 = 12
-
-PRG008_B916:
 	RTS		 ; Return
 
 LATP_CoinCommon:
